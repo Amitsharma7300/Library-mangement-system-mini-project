@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>📚 Library Management System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: radial-gradient(1200px 600px at 10% 10%, #e6fffa 0, #f8f9fa 50%, #ffffff 100%);
+      min-height: 100vh;
+    }
+    .card {
+      border: 0;
+      border-radius: 1.25rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+    }
+    .brand {
+      letter-spacing: 0.5px;
+    }
+    .badge-pill {
+      border-radius: 999px;
+      padding: .5rem .75rem;
+    }
+    .table > :not(caption) > * > * { vertical-align: middle; }
+    .blur {
+      backdrop-filter: saturate(180%) blur(10px);
+      background: rgba(255,255,255,0.7);
+    }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg bg-success navbar-dark">
+  <div class="container">
+    <a class="navbar-brand fw-bold brand" href="#">📚 Library Management System</a>
+  </div>
+</nav>
+
+<div class="container my-4">
+  <!-- Controls -->
+  <div class="card mb-4 blur">
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label">Search</label>
+          <input id="search" type="text" class="form-control" placeholder="Title or author">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Category</label>
+          <select id="filterCategory" class="form-select">
+            <option value="">All</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Status</label>
+          <select id="filterStatus" class="form-select">
+            <option value="">All</option>
+            <option value="available">Available</option>
+            <option value="borrowed">Borrowed</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-grid">
+          <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addModal">➕ Add Book</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Books Table -->
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Books</h5>
+        <span class="text-muted" id="countLabel">0 items</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Borrower</th>
+              <th>Due</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" id="addForm">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Book</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Title</label>
+            <input name="title" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Author</label>
+            <input name="author" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Category</label>
+            <input name="category" class="form-control" placeholder="e.g., Fiction, Programming">
+          </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Cancel</button>
+        <button class="btn btn-success" type="submit">Add</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Borrow Modal -->
+<div class="modal fade" id="borrowModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" id="borrowForm">
+      <div class="modal-header">
+        <h5 class="modal-title">Borrow Book</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="id" id="borrowId">
+        <div class="mb-3">
+          <label class="form-label">Your Name</label>
+          <input name="borrower" id="borrowerName" class="form-control" required>
+        </div>
+        <p class="text-muted small">You will get this book for  days. A fine of ₹10/day applies after due date.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Cancel</button>
+        <button class="btn btn-primary" type="submit">Confirm Borrow</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080">
+  <div id="toast" class="toast align-items-center border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body" id="toastBody">Saved.</div>
+      <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const tbody = document.getElementById("tbody");
+  const search = document.getElementById("search");
+  const filterCategory = document.getElementById("filterCategory");
+  const filterStatus = document.getElementById("filterStatus");
+  const countLabel = document.getElementById("countLabel");
+  const toastEl = document.getElementById("toast");
+  const toastBody = document.getElementById("toastBody");
+  const toast = new bootstrap.Toast(toastEl, { delay: 2000 });
+
+  let BOOKS = [];
+
+  function showToast(msg){
+    toastBody.textContent = msg;
+    toast.show();
+  }
+
+  function uniqueCategories(books){
+    return [...new Set(books.map(b => b.category).filter(Boolean))].sort();
+  }
+
+  function renderFilters(){
+    const cats = uniqueCategories(BOOKS);
+    filterCategory.innerHTML = '<option value="">All</option>' + cats.map(c => `<option>${c}</option>`).join("");
+  }
+
+  function applyFilters(list){
+    const q = search.value.trim().toLowerCase();
+    const cat = filterCategory.value;
+    const stat = filterStatus.value;
+    return list.filter(b => {
+      const matchesQ = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+      const matchesCat = !cat || b.category === cat;
+      const matchesStat = !stat || (stat === "available" ? b.available : !b.available);
+      return matchesQ && matchesCat && matchesStat;
+    });
+  }
+
+  function render(){
+    const rows = applyFilters(BOOKS);
+    countLabel.textContent = `${rows.length} item${rows.length!==1?'s':''}`;
+    tbody.innerHTML = rows.map((b, i) => `
+      <tr>
+        <td>${i+1}</td>
+        <td class="fw-semibold">${b.title}</td>
+        <td>${b.author}</td>
+        <td><span class="badge bg-secondary badge-pill">${b.category || "General"}</span></td>
+        <td>${b.available ? '<span class="badge bg-success">Available</span>' : '<span class="badge bg-danger">Borrowed</span>'}</td>
+        <td>${b.borrower ? b.borrower : '-'}</td>
+        <td>${b.due_date ? b.due_date : '-'}</td>
+        <td class="text-end">
+          ${b.available
+            ? `<button class="btn btn-sm btn-outline-primary" onclick="openBorrow(${b.id})">Borrow</button>`
+            : `<button class="btn btn-sm btn-outline-success" onclick="returnBook(${b.id})">Return</button>`
+          }
+          <button class="btn btn-sm btn-outline-danger" onclick="deleteBook(${b.id})">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  async function fetchBooks(){
+    const r = await fetch("/api/books");
+    const data = await r.json();
+    BOOKS = data.books || [];
+    renderFilters();
+    render();
+  }
+
+  // Add Book
+  document.getElementById("addForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const form = e.target;
+    const payload = {
+      title: form.title.value.trim(),
+      author: form.author.value.trim(),
+      category: form.category.value.trim()
+    };
+    const r = await fetch("/api/books", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)
+    });
+    const data = await r.json();
+    if(data.ok){
+      form.reset();
+      bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+      showToast("Book added ✅");
+      fetchBooks();
+    } else {
+      showToast(data.error || "Error adding book");
+    }
+  });
+
+  // Borrow flow
+  function openBorrow(id){
+    document.getElementById("borrowId").value = id;
+    document.getElementById("borrowerName").value = "";
+    new bootstrap.Modal(document.getElementById("borrowModal")).show();
+  }
+  document.getElementById("borrowForm").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const id = Number(document.getElementById("borrowId").value);
+    const borrower = document.getElementById("borrowerName").value.trim();
+    const r = await fetch("/api/borrow", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ id, borrower })
+    });
+    const data = await r.json();
+    if(data.ok){
+      bootstrap.Modal.getInstance(document.getElementById('borrowModal')).hide();
+      showToast(`Borrowed. Due ${data.book.due_date} 📅`);
+      fetchBooks();
+    } else {
+      showToast(data.error || "Error borrowing");
+    }
+  });
+
+  // Return
+  async function returnBook(id){
+    const r = await fetch("/api/return", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ id })
+    });
+    const data = await r.json();
+    if(data.ok){
+      if (typeof data.fine === "number" && data.fine > 0) {
+        showToast(`Returned ✅ Fine: ₹${data.fine}`);
+      } else {
+        showToast("Returned ✅");
+      }
+      fetchBooks();
+    } else {
+      showToast(data.error || "Error returning");
+    }
+  }
+
+  // Delete
+  async function deleteBook(id){
+    if(!confirm("Delete this book?")) return;
+    const r = await fetch("/api/delete", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ id })
+    });
+    const data = await r.json();
+    if(data.ok){
+      showToast("Deleted 🗑️");
+      fetchBooks();
+    } else {
+      showToast(data.error || "Error deleting");
+    }
+  }
+
+  // Live filters
+  search.addEventListener("input", render);
+  filterCategory.addEventListener("change", render);
+  filterStatus.addEventListener("change", render);
+
+  // Init
+  fetchBooks();
+</script>
+</body>
+</html>

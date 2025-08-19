@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "title": "The Alchemist",
+    "author": "Paulo Coelho",
+    "category": "Fiction",
+    "available": true,
+    "borrower": null,
+    "due_date": null
+  },
+  {
+    "id": 2,
+    "title": "Python Crash Course",
+    "author": "Eric Matthes",
+    "category": "Programming",
+    "available": false,
+    "borrower": "2",
+    "due_date": "2025-08-21"
+  },
+  {
+    "id": 3,
+    "title": "1984",
+    "author": "George Orwell",
+    "category": "Fiction",
+    "available": false,
+    "borrower": "ws",
+    "due_date": "2025-08-26"
+  },
+  {
+    "id": 4,
+    "title": "ak",
+    "author": "all",
+    "category": "General",
+    "available": true,
+    "borrower": null,
+    "due_date": null
+  },
+  {
+    "id": 5,
+    "title": "programming with python",
+    "author": "Amiy",
+    "category": "Programming",
+    "available": false,
+    "borrower": "ak",
+    "due_date": "2025-08-21"
+  }
+]
